@@ -180,39 +180,62 @@ const SH={
     apply(z,false);
   }
 }
-// Menu bên trái: bấm biểu tượng 3 gạch ở nav để mở bảng trượt từ mép trái; liệt kê 7 kỳ quan để cuộn tới, nhãn đổi theo ngôn ngữ
+// Menu bên trái: bấm biểu tượng 3 gạch ở nav để mở bảng trượt từ mép trái. Gồm: Về đầu trang, 7 kỳ quan, Dòng thời gian / So sánh quy mô, đổi ngôn ngữ, cỡ chữ A- A A+; nhãn đổi theo ngôn ngữ
+// Dòng thời gian, So sánh quy mô và cỡ chữ bấm thay cho nút tương ứng trên nav (dùng chung trạng thái); ngôn ngữ gọi setLang() ở i18n.js
 {
   const q=id=>document.getElementById(id);
   const btn=q("nav-menu"),dlg=q("drawer"),body=q("drawer-b");
   if(btn&&dlg&&body){
     const MN={
-      vi:{t:"Mục lục",s:"7 kỳ quan thế giới cổ đại",top:"Về đầu trang",x:"Đóng",m:"Mở menu"},
-      en:{t:"Contents",s:"The 7 Wonders of the Ancient World",top:"Back to top",x:"Close",m:"Open menu"},
-      de:{t:"Inhalt",s:"Die 7 Weltwunder der Antike",top:"Zum Seitenanfang",x:"Schließen",m:"Menü öffnen"},
-      zh:{t:"目录",s:"古代世界七大奇迹",top:"回到顶部",x:"关闭",m:"打开菜单"},
-      es:{t:"Índice",s:"Las 7 maravillas del mundo antiguo",top:"Volver al inicio",x:"Cerrar",m:"Abrir menú"}
+      vi:{t:"Mục lục",s:"7 kỳ quan thế giới cổ đại",top:"Về đầu trang",x:"Đóng",m:"Mở menu",lg:"Ngôn ngữ",fz:"Cỡ chữ"},
+      en:{t:"Contents",s:"The 7 Wonders of the Ancient World",top:"Back to top",x:"Close",m:"Open menu",lg:"Language",fz:"Text size"},
+      de:{t:"Inhalt",s:"Die 7 Weltwunder der Antike",top:"Zum Seitenanfang",x:"Schließen",m:"Menü öffnen",lg:"Sprache",fz:"Schriftgröße"},
+      zh:{t:"目录",s:"古代世界七大奇迹",top:"回到顶部",x:"关闭",m:"打开菜单",lg:"语言",fz:"字号"},
+      es:{t:"Índice",s:"Las 7 maravillas del mundo antiguo",top:"Volver al inicio",x:"Cerrar",m:"Abrir menú",lg:"Idioma",fz:"Tamaño del texto"}
     };
+    const ic=p=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+    const IC={
+      home:ic(`<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/>`),
+      tl:ic(`<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>`),
+      sz:ic(`<path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V7"/><path d="M18 17v-8"/>`)
+    };
+    const nz=z=>document.querySelector(`#nav-fz [data-z="${z}"]`);
+    const pz=z=>{const n=nz(z);return n?n.getAttribute("aria-pressed"):"false"};
+    const syncFz=()=>body.querySelectorAll(".dr-zb").forEach(b=>b.setAttribute("aria-pressed",pz(b.dataset.z)));
     const draw=()=>{
-      const t=MN[LANG];
+      const t=MN[LANG],f=FT[LANG];
       q("drawer-t").textContent=t.t;
       q("drawer-s").textContent=t.s;
       q("drawer-x").setAttribute("aria-label",t.x);
       btn.setAttribute("aria-label",t.m);
-      body.innerHTML=`<ol class="dr">${D.map((d,i)=>{
-        const w=wd(d),s=q(d[0]),c=(s&&getComputedStyle(s).getPropertyValue("--c").trim())||"#ff7a45";
-        return `<li><button class="dr-i" type="button" data-id="${d[0]}" style="--c:${c}"><span class="dr-r" aria-hidden="true">${RN[i]}</span><span class="dr-t"><span class="dr-n">${w[1]}</span><span class="dr-l">${w[3]}</span></span></button></li>`;
-      }).join("")}</ol><button class="dr-top" type="button" data-top>${t.top}</button>`;
+      body.innerHTML=
+        `<button class="dr-top" type="button" data-top>${IC.home}<span>${t.top}</span></button>`+
+        `<ol class="dr">${D.map((d,i)=>{
+          const w=wd(d),s=q(d[0]),c=(s&&getComputedStyle(s).getPropertyValue("--c").trim())||"#ff7a45";
+          return `<li><button class="dr-i" type="button" data-id="${d[0]}" style="--c:${c}"><span class="dr-r" aria-hidden="true">${RN[i]}</span><span class="dr-t"><span class="dr-n">${w[1]}</span><span class="dr-l">${w[3]}</span></span></button></li>`;
+        }).join("")}</ol>`+
+        `<div class="dr-sec dr-feats"><button class="dr-f" type="button" data-open="tl">${IC.tl}<span>${f.tl}</span></button><button class="dr-f" type="button" data-open="sz">${IC.sz}<span>${f.sz}</span></button></div>`+
+        `<div class="dr-sec"><p class="dr-sl">${t.lg}</p><div class="dr-lg" role="group" aria-label="${t.lg}">${LANGS.map(([c,n])=>`<button class="dr-lb" type="button" data-l="${c}" lang="${c}" title="${n}" aria-label="${n}"${c===LANG?' aria-current="true"':""}>${c.toUpperCase()}</button>`).join("")}</div></div>`+
+        `<div class="dr-sec"><p class="dr-sl">${t.fz}</p><div class="dr-fz" role="group" aria-label="${t.fz}">${[["0.9","A-"],["1","A"],["1.2","A+"]].map(([z,l])=>{const n=nz(z);return `<button class="dr-zb" type="button" data-z="${z}" aria-pressed="${pz(z)}" aria-label="${n?n.getAttribute("aria-label"):l}">${l}</button>`}).join("")}</div></div>`;
     };
-    btn.addEventListener("click",()=>{dlg.showModal();btn.setAttribute("aria-expanded","true")});
+    btn.addEventListener("click",()=>{syncFz();dlg.showModal();btn.setAttribute("aria-expanded","true")});
     q("drawer-x").addEventListener("click",()=>dlg.close());
     dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()}); // bấm vào nền mờ
     dlg.addEventListener("close",()=>btn.setAttribute("aria-expanded","false"));
     body.addEventListener("click",e=>{
-      if(e.target.closest("[data-top]")){dlg.close();q("top").scrollIntoView();return}
-      const b=e.target.closest("[data-id]");
-      if(!b)return;
-      dlg.close();
-      q(b.dataset.id).scrollIntoView();
+      const g=s=>e.target.closest(s);
+      const top=g("[data-top]"),op=g("[data-open]"),lg=g("[data-l]"),zb=g("[data-z]"),it=g("[data-id]");
+      if(top){dlg.close();q("top").scrollIntoView()}
+      else if(op){dlg.close();q("nf-"+op.dataset.open).click()}
+      else if(lg){
+        setLang(lg.dataset.l);
+        const n=body.querySelector(`[data-l="${lg.dataset.l}"]`); // draw() đã dựng lại danh sách: trả tiêu điểm về nút vừa chọn
+        if(n)n.focus();
+      }else if(zb){
+        const n=nz(zb.dataset.z);
+        if(n)n.click();
+        syncFz();
+      }else if(it){dlg.close();q(it.dataset.id).scrollIntoView()}
     });
     addEventListener("langchange",draw);
     draw();
