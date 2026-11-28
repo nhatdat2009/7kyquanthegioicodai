@@ -199,6 +199,16 @@ const SH={
       tl:ic(`<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>`),
       sz:ic(`<path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V7"/><path d="M18 17v-8"/>`)
     };
+    // Icon từng kỳ quan, thay số La Mã trong Mục lục
+    const WI={
+      giza:ic(`<path d="M2.5 20 12 4l9.5 16Z"/><path d="M7.5 12.5h9"/>`),
+      babylon:ic(`<path d="M3 20h18"/><path d="M5.5 20v-4h13v4"/><path d="M8 16v-4h8v4"/><path d="M10.5 12V9h3v3"/><path d="M12 9V5"/><path d="M12 7c0-1.8 1.2-2.8 3-3.2"/>`),
+      artemis:ic(`<path d="M3 9.5 12 4l9 5.5Z"/><path d="M5.5 9.5V18M9.8 9.5V18M14.2 9.5V18M18.5 9.5V18"/><path d="M3 20.5h18"/>`),
+      zeus:ic(`<path d="M13.5 3 5.5 13.5H11l-1 7.5 8-10.5h-5.5Z"/>`),
+      mausolus:ic(`<path d="M3 20.5h18"/><path d="M5.5 20.5V14h13v6.5"/><path d="M8 14l4-8 4 8"/><path d="M12 6V3.5"/>`),
+      colossus:ic(`<path d="M7.5 21h9"/><path d="M9.5 21v-2h5v2"/><path d="M10.2 19 11 11.5h2l.8 7.5"/><circle cx="12" cy="8.6" r="1.7"/><path d="M13 11.5l3-3V5.5"/><path d="M16 5.5c-1-.8-1-2 0-3.2 1 1.2 1 2.4 0 3.2Z"/><path d="M11 11.5 9 14"/>`),
+      alexandria:ic(`<path d="M6.5 21h11"/><path d="M8 21v-5.5h8V21"/><path d="M9.2 15.5V11h5.6v4.5"/><path d="M10.2 11V8h3.6v3"/><path d="M12 8V6.5"/><path d="M12 6.5c-1.2-.9-1.2-2.3 0-3.5 1.2 1.2 1.2 2.6 0 3.5Z"/><path d="M7 4.5l2 1.2M17 4.5l-2 1.2"/>`)
+    };
     const nz=z=>document.querySelector(`#nav-fz [data-z="${z}"]`);
     const pz=z=>{const n=nz(z);return n?n.getAttribute("aria-pressed"):"false"};
     const syncFz=()=>body.querySelectorAll(".dr-zb").forEach(b=>b.setAttribute("aria-pressed",pz(b.dataset.z)));
@@ -212,7 +222,7 @@ const SH={
         `<button class="dr-top" type="button" data-top>${IC.home}<span>${t.top}</span></button>`+
         `<ol class="dr">${D.map((d,i)=>{
           const w=wd(d),s=q(d[0]),c=(s&&getComputedStyle(s).getPropertyValue("--c").trim())||"#ff7a45";
-          return `<li><button class="dr-i" type="button" data-id="${d[0]}" style="--c:${c}"><span class="dr-r" aria-hidden="true">${RN[i]}</span><span class="dr-t"><span class="dr-n">${w[1]}</span><span class="dr-l">${w[3]}</span></span></button></li>`;
+          return `<li><button class="dr-i" type="button" data-id="${d[0]}" style="--c:${c}"><span class="dr-r" aria-hidden="true">${WI[d[0]]||""}</span><span class="dr-t"><span class="dr-n">${w[1]}</span><span class="dr-l">${w[3]}</span></span></button></li>`;
         }).join("")}</ol>`+
         `<div class="dr-sec dr-feats"><button class="dr-f" type="button" data-open="tl">${IC.tl}<span>${f.tl}</span></button><button class="dr-f" type="button" data-open="sz">${IC.sz}<span>${f.sz}</span></button></div>`+
         `<div class="dr-sec"><p class="dr-sl">${t.lg}</p><div class="dr-lg" role="group" aria-label="${t.lg}">${LANGS.map(([c,n])=>`<button class="dr-lb" type="button" data-l="${c}" lang="${c}" title="${n}" aria-label="${n}"${c===LANG?' aria-current="true"':""}>${c.toUpperCase()}</button>`).join("")}</div></div>`+

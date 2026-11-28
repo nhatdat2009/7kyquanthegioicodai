@@ -17,6 +17,7 @@
 <script src="script/route.js?v=4" defer></script>
 <script src="script/i18n.js?v=4" defer></script>
 <script src="script/features.js?v=4" defer></script>
+<script>if(location.hash)history.replaceState(null,"",location.pathname+location.search)</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -108,7 +109,7 @@
   <section class="hero w" aria-labelledby="t">
        <h1 id="t"><span class="ln"><span><span class="n7">7</span> <span id="h1a">KỲ QUAN</span></span></span><span class="ln"><span id="h1b">THẾ GIỚI CỔ ĐẠI</span></span></h1>
     <div class="hb">
-      <a class="btn" id="hero-cta" href="#giza">Bắt đầu lướt ↓</a>
+      <a class="btn" id="hero-cta" href="#giza" onclick="event.preventDefault();document.getElementById('giza').scrollIntoView()">Bắt đầu lướt ↓</a>
     </div>
   </section>
 

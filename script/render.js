@@ -38,6 +38,20 @@ const stop=(d,i)=>{
 
 document.getElementById("stops").insertAdjacentHTML("beforeend",D.map(stop).join(""));
 
+// Giza: hiệu ứng hiện ra chạy khi phân cảnh cuộn vào màn hình (sau khi 2 ảnh giải mã xong); ra khỏi màn hình hẳn thì reset để chạy lại
+{
+  const gz=document.getElementById("giza");
+  if(gz){
+    let ready=false,vis=false;
+    const upd=()=>gz.classList.toggle("giza-on",ready&&vis);
+    const rdy=()=>{ready=true;upd()};
+    Promise.allSettled([...gz.querySelectorAll("img")].map(i=>i.decode())).then(rdy);
+    setTimeout(rdy,4000);
+    new IntersectionObserver(([e])=>{if(e.isIntersecting){vis=true;upd()}},{rootMargin:"0px 0px -20% 0px"}).observe(gz);
+    new IntersectionObserver(([e])=>{if(!e.isIntersecting){vis=false;upd()}}).observe(gz);
+  }
+}
+
 let ptrCard=null,ptrEv=null,ptrRaf=0;
 document.addEventListener("pointermove",e=>{
   const card=e.target.closest(".stop");
@@ -53,30 +67,41 @@ document.addEventListener("pointermove",e=>{
   }
 },{passive:true});
 
-// Chiều sâu khi cuộn: nền phóng nhẹ theo vị trí, tiền cảnh Giza phóng nhanh hơn; khung Giza đáp xuống khi vào màn hình
+// Cuộn: nền các phân cảnh trượt nhẹ khi vào màn hình; 2 ảnh Giza tối và mờ dần (có làm mượt) khi cuộn xuống Babylon
 if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
   const frames=[...document.querySelectorAll(".wonder-frame")];
   const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
   let raf=0;
+  let sraf=0,tb=0,tf=0,cb=0,cf=0;
+  const glide=()=>{
+    sraf=0;
+    cb+=(tb-cb)*.14;cf+=(tf-cf)*.14;
+    if(Math.abs(tb-cb)<.002)cb=tb;
+    if(Math.abs(tf-cf)<.002)cf=tf;
+    const gz=document.getElementById("giza");
+    if(gz){
+      gz.style.setProperty("--g-bd",cb.toFixed(3));
+      gz.style.setProperty("--g-bo",(1-cb).toFixed(3));
+      gz.style.setProperty("--g-fd",cf.toFixed(3));
+      gz.style.setProperty("--g-fo",(1-cf).toFixed(3));
+    }
+    if(cb!==tb||cf!==tf)sraf=requestAnimationFrame(glide);
+  };
   const tick=()=>{
     raf=0;
     const vh=innerHeight;
     frames.forEach(f=>{
       const r=f.getBoundingClientRect();
       if(r.bottom<-120||r.top>vh+120)return;
-      const g=cl((vh-r.top)/(vh+r.height),0,1)*.1;
-      f.style.setProperty("--gz",(1+g).toFixed(4));
+      const e=cl((vh-r.top)/(vh*.55),0,1);
+      f.style.setProperty("--gy",(-(1-e)*24).toFixed(1)+"px");
       if(f.parentElement.id==="giza"){
-        const eb=cl((vh-r.top)/(vh*.55),0,1);
-        const ef=cl((vh-r.top)/(vh*.85),0,1);
-        f.style.setProperty("--g-op",(.35+.65*eb).toFixed(3));
-        f.style.setProperty("--g-ty",((1-eb)*48).toFixed(1)+"px");
         const nx=document.getElementById("babylon");
         const nt=nx?nx.getBoundingClientRect().top:vh;
         const xb=cl((vh-nt)/(vh*.65),0,1);
         const xf=cl((vh-nt)/(vh*.45),0,1);
-        f.style.setProperty("--g-bs",((1+g)*(.85+.15*eb)*(1-.2*xb)).toFixed(4));
-        f.style.setProperty("--g-fs",((1+g*1.35)*(.55+.45*ef)*(1-.4*xf)).toFixed(4));
+        tb=xb;tf=xf;
+        if(!sraf)sraf=requestAnimationFrame(glide);
       }
     });
   };

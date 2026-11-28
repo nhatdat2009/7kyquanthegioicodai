@@ -99,24 +99,35 @@ h1{font-size:8.5vw;line-height:1;letter-spacing:-.015em;margin-bottom:-.18em}
   .btn:hover,.btn:active{transform:none}
 }
 
-/* Hiệu ứng đáp xuống khung 01 Giza */
-#giza .wonder-frame{
-  opacity:var(--g-op, 1);
-  transform:translateY(var(--g-ty, 0px));
-  transform-origin:50% 45%;
-  will-change:transform, opacity;
+/* Giza: 2 ảnh hiện từ vùng tối lên sáng và nét dần khi phân cảnh cuộn vào màn hình; tối và mờ dần khi cuộn xuống */
+#giza:not(.giza-on) .scene-bg,
+#giza:not(.giza-on) .scene-fg{opacity:0}
+#giza .scene-bg,
+#giza .scene-fg{
+  transition:none;
+  will-change:filter, opacity;
+}
+#giza.giza-on .scene-bg,
+#giza.giza-on .scene-fg{
+  animation:giza-in 2.2s cubic-bezier(.22,1,.36,1) backwards;
 }
 #giza .scene-bg{
-  transform:scale(var(--g-bs, var(--gz, 1)));
-  transform-origin:50% 55%;
-  transition:none;
-  will-change:transform;
+  transform:none;
+  filter:saturate(1.12) contrast(1.05) brightness(calc(.96 - var(--g-bd, 0) * .66));
+  opacity:var(--g-bo, 1);
 }
 #giza .scene-fg{
-  transform:scale(var(--g-fs, 1));
-  transform-origin:50% 100%;
-  transition:none;
-  will-change:transform;
+  filter:brightness(calc(1 - var(--g-fd, 0) * .7));
+  opacity:var(--g-fo, 1);
+}
+#giza.giza-on .scene-fg{
+  animation-name:giza-fg-in;
+  animation-delay:.45s;
+}
+@keyframes giza-in{from{opacity:0;filter:saturate(1.12) contrast(1.05) brightness(.25) blur(12px)}}
+@keyframes giza-fg-in{from{opacity:0;filter:brightness(.25) blur(12px)}}
+@media(prefers-reduced-motion:reduce){
+  #giza .scene-bg,#giza .scene-fg{animation:none!important}
 }
 
 .hero h1,.lead{text-shadow:0 2px 22px rgba(0,0,0,.6),0 0 2px rgba(0,0,0,.35)}
@@ -213,6 +224,9 @@ h1{font-size:8.5vw;line-height:1;letter-spacing:-.015em;margin-bottom:-.18em}
   border:none;
   box-shadow:0 20px 44px -14px rgba(0,0,0,.85);
 }
+
+/* Khung lẻ (.r): thẻ chữ nằm sát phải để so le với khung chẵn (.l), hai bên đường hành trình */
+.scene.r .wonder-frame{justify-content:flex-end}
 
 .wonder-frame::after{
   content:"";
@@ -358,7 +372,7 @@ h1{position:relative;margin-inline:calc(50% - 50vw);text-align:center}
 .scene{--c:#ff7a45;padding-block:44px;background:radial-gradient(55% 60% at 45% 50%,color-mix(in srgb,var(--c) 20%,transparent),transparent 72%)}
 .wonder-frame{max-width:1160px;border-radius:28px;box-shadow:0 36px 90px -24px color-mix(in srgb,var(--c) 50%,transparent),0 0 0 1px rgba(255,255,255,.1)}
 .wonder-frame::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 0 130px rgba(0,0,0,.38)}
-.scene-bg{transform:scale(var(--gz,1));transform-origin:50% 60%;transition:none;will-change:transform}
+.scene-bg{transform:translateY(var(--gy,0px));transition:none;will-change:transform}
 .stop{background:linear-gradient(150deg,rgba(14,16,24,.74),rgba(8,10,16,.6));backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);border:1px solid rgba(255,255,255,.14);border-top-color:color-mix(in srgb,var(--c) 60%,rgba(255,255,255,.4));border-radius:22px;box-shadow:0 26px 54px -18px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.2)}
 .stop h3{font-weight:600;font-size:clamp(30px,3vw,44px);line-height:1.08}
 .og{font:italic 500 19px/1.3 var(--d);color:rgba(248,241,227,.78)}
@@ -788,7 +802,8 @@ button.nav-home{padding:0;border:0;background:none;cursor:pointer}
 }
 .dr-i:hover{background:rgba(255,255,255,.12);box-shadow:inset 2.5px 0 0 var(--c)}
 .dr-i:focus-visible{outline-offset:-3px}
-.dr-r{flex:none;width:36px;font:500 calc(22px*var(--fz))/1 var(--d);color:var(--c);text-align:center}
+.dr-r{display:grid;place-items:center;flex:none;width:36px;color:var(--c)}
+.dr-r svg{width:calc(26px*var(--fz));height:calc(26px*var(--fz))}
 .dr-t{display:grid;gap:2px;min-width:0}
 .dr-n{font-weight:600;font-size:calc(15px*var(--fz));line-height:1.3;color:#fff}
 .dr-l{font:italic 500 calc(15px*var(--fz))/1.2 var(--d);color:rgba(244,247,251,.62)}
