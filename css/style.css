@@ -369,7 +369,9 @@ h1{position:relative;margin-inline:calc(50% - 50vw);text-align:center}
 .route-stop.is-active .st{fill:var(--gold);stroke:#fff6dc}
 .route-stop.is-active .route-branch{stroke:var(--gold);stroke-dasharray:none}
 .journey{padding-bottom:72px}
-.scene{--c:#ff7a45;padding-block:44px;background:radial-gradient(55% 60% at 45% 50%,color-mix(in srgb,var(--c) 20%,transparent),transparent 72%)}
+/* Logo che mờ làm nền, căn giữa trang, đứng yên khi cuộn */
+.journey::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.07;background:url("../images/logo.png") calc(50vw - min(20vw,240px)) 50%/min(40vw,480px) no-repeat fixed}
+.scene{--c:#ff7a45;padding-block:44px}
 .wonder-frame{max-width:1160px;border-radius:28px;box-shadow:0 36px 90px -24px color-mix(in srgb,var(--c) 50%,transparent),0 0 0 1px rgba(255,255,255,.1)}
 .wonder-frame::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 0 130px rgba(0,0,0,.38)}
 .scene-bg{transform:translateY(var(--gy,0px));transition:none;will-change:transform}
@@ -395,7 +397,7 @@ h1{position:relative;margin-inline:calc(50% - 50vw);text-align:center}
 #giza .scene-bg{inset:auto;top:calc(var(--sy) * -1);left:calc(var(--gi) - var(--sx));width:calc(50vw - var(--gi));height:calc(100% + var(--sy) * 2)}
 
 /* Ẩn số La Mã và các đường nhánh ngang */
-.rn,.route-branch{display:none}
+.rn,.route-branch,.route-stop .st{display:none}
 
 /* Giza: nền bo 4 góc, mờ dần ở các cạnh, kim tự tháp đè lên thẻ chữ, thẻ đồng bộ với các kỳ quan khác */
 #giza .scene-bg{
