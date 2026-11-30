@@ -412,6 +412,59 @@ h1{position:relative;margin-inline:calc(50% - 50vw);text-align:center}
 }
 #giza .scene-fg{left:calc(5.6vw - var(--sx));width:42vw;bottom:9%;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 88%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 88%,transparent 100%)}
 #giza .wonder-frame{padding-left:max(12px,calc(3.3vw - var(--sx)))}
+
+/* Babylon: giống Giza nhưng đối xứng, 2 ảnh nằm nửa phải, lướt từ phải sang trái rồi hiện từ vùng tối lên sáng và nét dần khi phân cảnh cuộn vào màn hình; tối và mờ dần khi cuộn xuống */
+#babylon{--sx:24px;--sy:44px;--gi:16px;--gr:36px;--gf:44px;--bw:clamp(340px,32vw,520px)}
+#babylon:not(.babylon-on) .scene-bg,
+#babylon:not(.babylon-on) .scene-fg{opacity:0}
+#babylon .scene-bg,
+#babylon .scene-fg{
+  transition:none;
+  will-change:filter, opacity;
+}
+#babylon.babylon-on .scene-bg{
+  animation:babylon-slide 2.2s cubic-bezier(.22,1,.36,1) backwards,babylon-in 1.8s cubic-bezier(.22,1,.36,1) .5s backwards;
+}
+#babylon.babylon-on .scene-fg{
+  animation:babylon-slide 2.2s cubic-bezier(.22,1,.36,1) .45s backwards,babylon-fg-in 1.8s cubic-bezier(.22,1,.36,1) .95s backwards;
+}
+#babylon .scene-bg{
+  inset:auto;
+  top:calc(var(--sy) * -1);
+  right:calc(var(--gi) - var(--sx));
+  width:calc(50vw - var(--gi));
+  height:calc(100% + var(--sy) * 2);
+  transform:none;
+  filter:saturate(1.12) contrast(1.05) brightness(calc(.96 - var(--b-bd, 0) * .66));
+  opacity:var(--b-bo, 1);
+  border-radius:var(--gr);
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--gf),#000 calc(100% - var(--gf)),transparent 100%),linear-gradient(to bottom,transparent 0,#000 var(--gf),#000 calc(100% - var(--gf)),transparent 100%);
+  mask-image:linear-gradient(to right,transparent 0,#000 var(--gf),#000 calc(100% - var(--gf)),transparent 100%),linear-gradient(to bottom,transparent 0,#000 var(--gf),#000 calc(100% - var(--gf)),transparent 100%)
+}
+#babylon .scene-fg{
+  left:auto;
+  right:max(12px,1.5vw);
+  width:45vw;
+  bottom:calc(var(--sy) * -1 + 6px);
+  filter:brightness(calc(1 - var(--b-fd, 0) * .7));
+  opacity:var(--b-fo, 1);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 88%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 88%,transparent 100%)
+}
+#babylon .stop{position:absolute;top:clamp(48px,17%,120px);right:max(12px,calc(50vw - 68px - var(--bw)));width:var(--bw)}
+@keyframes babylon-slide{from{transform:translateX(12vw)}}
+@keyframes babylon-in{from{opacity:0;filter:saturate(1.12) contrast(1.05) brightness(.25) blur(12px)}}
+@keyframes babylon-fg-in{from{opacity:0;filter:brightness(.25) blur(12px)}}
+#babylon:not(.babylon-on) .stop,
+#babylon:not(.babylon-on) .info-grid,
+#babylon:not(.babylon-on) .detail-btn{opacity:0}
+#babylon.babylon-on .stop{animation:babylon-fade 1.4s var(--ease) .5s backwards}
+#babylon.babylon-on .info-grid,
+#babylon.babylon-on .detail-btn{animation:babylon-fade 1.4s var(--ease) 1s backwards}
+@keyframes babylon-fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  #babylon .scene-bg,#babylon .scene-fg,#babylon .stop,#babylon .info-grid,#babylon .detail-btn{animation:none!important}
+}
 h1{position:relative;margin-inline:calc(50% - 50vw);text-align:center}
 h1::before{content:"";position:absolute;left:50%;top:50%;width:100vw;aspect-ratio:1940/544;transform:translate(-50%,-50%);z-index:-1;pointer-events:none;background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),url("../images/background.png") center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 16%,#000 84%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 16%,#000 84%,transparent 100%)}
 .hb{margin-top:6vw}

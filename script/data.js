@@ -17,7 +17,8 @@ const D=[
     "Babylon, nay thuộc Iraq",
     "khoảng thế kỷ 6 TCN [cần kiểm chứng]",
     "Những tầng cây xanh mướt tương truyền được xây dựng giữa vùng Lưỡng Hà khô cằn như một ốc đảo trên cao.",
-    ""
+    "images/BABYLON_01.png",
+    "images/BABYLON_02.png"
   ],
   [
     "artemis",

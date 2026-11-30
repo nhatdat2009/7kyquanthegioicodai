@@ -38,15 +38,16 @@ const stop=(d,i)=>{
 
 document.getElementById("stops").insertAdjacentHTML("beforeend",D.map(stop).join(""));
 
-// Giza: hiệu ứng hiện ra chạy khi phân cảnh cuộn vào màn hình (sau khi 2 ảnh giải mã xong); cuộn về đầu trang thì reset để chạy lại
-{
-  const gz=document.getElementById("giza");
+// Giza, Babylon: hiệu ứng hiện ra chạy khi phân cảnh cuộn vào màn hình (sau khi 2 ảnh giải mã xong); cuộn về đầu trang thì reset để chạy lại
+["giza","babylon"].forEach(id=>{
+  const gz=document.getElementById(id);
   if(gz){
+    const on=id+"-on";
     let ready=false;
     const upd=()=>{
       const t=gz.getBoundingClientRect().top,vh=innerHeight;
-      if(t>vh*.9)gz.classList.remove("giza-on");
-      else if(ready&&t<vh*.65)gz.classList.add("giza-on");
+      if(t>vh*.9)gz.classList.remove(on);
+      else if(ready&&t<vh*.65)gz.classList.add(on);
     };
     const rdy=()=>{ready=true;upd()};
     Promise.allSettled([...gz.querySelectorAll("img")].map(i=>i.decode())).then(rdy);
@@ -55,7 +56,7 @@ document.getElementById("stops").insertAdjacentHTML("beforeend",D.map(stop).join
     addEventListener("resize",upd,{passive:true});
     upd();
   }
-}
+});
 
 let ptrCard=null,ptrEv=null,ptrRaf=0;
 document.addEventListener("pointermove",e=>{
@@ -72,26 +73,29 @@ document.addEventListener("pointermove",e=>{
   }
 },{passive:true});
 
-// Cuộn: nền các phân cảnh trượt nhẹ khi vào màn hình; 2 ảnh Giza tối và mờ dần (có làm mượt) khi cuộn xuống Babylon
+// Cuộn: nền các phân cảnh trượt nhẹ khi vào màn hình; 2 ảnh Giza và Babylon tối và mờ dần (có làm mượt) khi cuộn xuống kỳ quan kế tiếp
 if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
   const frames=[...document.querySelectorAll(".wonder-frame")];
   const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
   let raf=0;
-  let sraf=0,tb=0,tf=0,cb=0,cf=0;
-  let away=false;
-  const glide=()=>{
-    sraf=0;
-    cb+=(tb-cb)*.14;cf+=(tf-cf)*.14;
-    if(Math.abs(tb-cb)<.002)cb=tb;
-    if(Math.abs(tf-cf)<.002)cf=tf;
-    const gz=document.getElementById("giza");
-    if(gz){
-      gz.style.setProperty("--g-bd",cb.toFixed(3));
-      gz.style.setProperty("--g-bo",(1-cb).toFixed(3));
-      gz.style.setProperty("--g-fd",cf.toFixed(3));
-      gz.style.setProperty("--g-fo",(1-cf).toFixed(3));
+  const fx={
+    giza:{nx:"babylon",k:"g",tb:0,tf:0,cb:0,cf:0,sraf:0,away:false},
+    babylon:{nx:"artemis",k:"b",tb:0,tf:0,cb:0,cf:0,sraf:0,away:false}
+  };
+  const glide=id=>{
+    const s=fx[id];
+    s.sraf=0;
+    s.cb+=(s.tb-s.cb)*.14;s.cf+=(s.tf-s.cf)*.14;
+    if(Math.abs(s.tb-s.cb)<.002)s.cb=s.tb;
+    if(Math.abs(s.tf-s.cf)<.002)s.cf=s.tf;
+    const el=document.getElementById(id);
+    if(el){
+      el.style.setProperty("--"+s.k+"-bd",s.cb.toFixed(3));
+      el.style.setProperty("--"+s.k+"-bo",(1-s.cb).toFixed(3));
+      el.style.setProperty("--"+s.k+"-fd",s.cf.toFixed(3));
+      el.style.setProperty("--"+s.k+"-fo",(1-s.cf).toFixed(3));
     }
-    if(cb!==tb||cf!==tf)sraf=requestAnimationFrame(glide);
+    if(s.cb!==s.tb||s.cf!==s.tf)s.sraf=requestAnimationFrame(()=>glide(id));
   };
   const tick=()=>{
     raf=0;
@@ -101,21 +105,22 @@ if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
       if(r.bottom<-120||r.top>vh+120)return;
       const e=cl((vh-r.top)/(vh*.55),0,1);
       f.style.setProperty("--gy",(-(1-e)*24).toFixed(1)+"px");
-      if(f.parentElement.id==="giza"){
-        const nx=document.getElementById("babylon");
+      const id=f.parentElement.id,s=fx[id];
+      if(s){
+        const nx=document.getElementById(s.nx);
         const nt=nx?nx.getBoundingClientRect().top:vh;
         const xb=cl((vh-nt)/(vh*.65),0,1);
         const xf=cl((vh-nt)/(vh*.45),0,1);
-        tb=xb;tf=xf;
-        if(xb>=1)away=true;
-        else if(away){
-          away=false;
+        s.tb=xb;s.tf=xf;
+        if(xb>=1)s.away=true;
+        else if(s.away){
+          s.away=false;
           const gz=f.parentElement;
-          gz.classList.remove("giza-on");
+          gz.classList.remove(id+"-on");
           void gz.offsetWidth;
-          gz.classList.add("giza-on");
+          gz.classList.add(id+"-on");
         }
-        if(!sraf)sraf=requestAnimationFrame(glide);
+        if(!s.sraf)s.sraf=requestAnimationFrame(()=>glide(id));
       }
     });
   };
