@@ -141,7 +141,7 @@ const SH={
     const b=e.target.closest("[data-id]");
     if(!b)return;
     dlg.close();
-    q(b.dataset.id).scrollIntoView();
+    window.goWonder&&window.goWonder(b.dataset.id)||q(b.dataset.id).scrollIntoView();
   });
   body.addEventListener("pointerover",e=>{const b=mode==="sz"&&e.target.closest(".sq-c");if(b)szs(b.dataset.id)});
   body.addEventListener("focusin",e=>{const b=mode==="sz"&&e.target.closest(".sq-c");if(b)szs(b.dataset.id)});
@@ -245,7 +245,7 @@ const SH={
         const n=nz(zb.dataset.z);
         if(n)n.click();
         syncFz();
-      }else if(it){dlg.close();q(it.dataset.id).scrollIntoView()}
+      }else if(it){dlg.close();window.goWonder&&window.goWonder(it.dataset.id)||q(it.dataset.id).scrollIntoView()}
     });
     addEventListener("langchange",draw);
     draw();

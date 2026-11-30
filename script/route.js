@@ -102,6 +102,157 @@
     }
   }
 
+  // Icon từng kỳ quan (khung 24x24, cùng bộ icon với Mục lục trong features.js)
+  const WONDER_ICONS = {
+    giza: `<path d="M2.5 20 12 4l9.5 16Z"/><path d="M7.5 12.5h9"/>`,
+    babylon: `<path d="M3 20h18"/><path d="M5.5 20v-4h13v4"/><path d="M8 16v-4h8v4"/><path d="M10.5 12V9h3v3"/><path d="M12 9V5"/><path d="M12 7c0-1.8 1.2-2.8 3-3.2"/>`,
+    artemis: `<path d="M3 9.5 12 4l9 5.5Z"/><path d="M5.5 9.5V18M9.8 9.5V18M14.2 9.5V18M18.5 9.5V18"/><path d="M3 20.5h18"/>`,
+    zeus: `<path d="M13.5 3 5.5 13.5H11l-1 7.5 8-10.5h-5.5Z"/>`,
+    mausolus: `<path d="M3 20.5h18"/><path d="M5.5 20.5V14h13v6.5"/><path d="M8 14l4-8 4 8"/><path d="M12 6V3.5"/>`,
+    colossus: `<path d="M7.5 21h9"/><path d="M9.5 21v-2h5v2"/><path d="M10.2 19 11 11.5h2l.8 7.5"/><circle cx="12" cy="8.6" r="1.7"/><path d="M13 11.5l3-3V5.5"/><path d="M16 5.5c-1-.8-1-2 0-3.2 1 1.2 1 2.4 0 3.2Z"/><path d="M11 11.5 9 14"/>`,
+    alexandria: `<path d="M6.5 21h11"/><path d="M8 21v-5.5h8V21"/><path d="M9.2 15.5V11h5.6v4.5"/><path d="M10.2 11V8h3.6v3"/><path d="M12 8V6.5"/><path d="M12 6.5c-1.2-.9-1.2-2.3 0-3.5 1.2 1.2 1.2 2.6 0 3.5Z"/><path d="M7 4.5l2 1.2M17 4.5l-2 1.2"/>`
+  };
+
+  // Tab "Thông tin chi tiết" hiện khi rê chuột vào hình tròn trên route
+  const TIP = { vi: "Thông tin chi tiết", en: "Details", de: "Details", zh: "详细信息", es: "Información detallada" };
+  const tipEl = document.createElement("div");
+  tipEl.className = "route-tip";
+  tipEl.setAttribute("role", "tooltip");
+  document.body.appendChild(tipEl);
+  let tipNode = null;
+
+  function placeTip() {
+    if (!tipNode) return;
+    const r = tipNode.getBoundingClientRect();
+    const w = tipEl.offsetWidth;
+    const left = r.right + 12 + w > window.innerWidth - 8 ? r.left - 12 - w : r.right + 12;
+    tipEl.style.left = Math.max(8, left) + "px";
+    tipEl.style.top = (r.top + r.height / 2) + "px";
+  }
+
+  svgEl.addEventListener("pointerover", e => {
+    const n = e.target.closest(".route-node");
+    if (!n) return;
+    tipNode = n;
+    tipEl.textContent = TIP[typeof LANG === "string" ? LANG : "vi"] || TIP.vi;
+    tipEl.style.setProperty("--c", n.parentNode.style.getPropertyValue("--c"));
+    placeTip();
+    tipEl.classList.add("is-on");
+  });
+  svgEl.addEventListener("pointerout", e => {
+    if (!e.target.closest(".route-node")) return;
+    tipNode = null;
+    tipEl.classList.remove("is-on");
+  });
+  window.addEventListener("scroll", placeTip, { passive: true });
+
+  // Bấm "Bắt đầu lướt": cuộn để điểm đánh dấu (luôn ở giữa màn hình) dừng đúng tâm hình tròn của kỳ quan đầu tiên
+  if (ctaEl) {
+    ctaEl.addEventListener("click", () => {
+      if (!nodeElements.length) return;
+      const vh = window.innerHeight || 1;
+      const nodeY = mainEl.getBoundingClientRect().top + (window.scrollY || 0) + nodeElements[0].y;
+      window.scrollTo(0, Math.max(0, nodeY - vh * 0.5));
+    });
+  }
+
+  // Đang đứng tại một logo tròn: lướt nhẹ (lăn chuột / vuốt) thì route tự chuyển sang logo của kỳ quan kế tiếp hoặc trước đó
+  const snapReduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let snapLock = false, snapIdle = 0, snapFail = 0, lastWheel = 0, touchY = null, touchDone = false;
+
+  function snapPoints() {
+    const vh = window.innerHeight || 1;
+    const max = Math.max(0, document.documentElement.scrollHeight - vh);
+    const base = mainEl.getBoundingClientRect().top + (window.scrollY || 0);
+    const pts = [];
+    nodeElements.forEach(n => {
+      const y = Math.min(max, Math.max(0, Math.round(base + n.y - vh * 0.5)));
+      if (!pts.length || y - pts[pts.length - 1] > 4) pts.push(y);
+    });
+    return pts;
+  }
+
+  // Trả về vị trí cuộn của logo kế tiếp theo hướng dir (1 xuống, -1 lên); null nếu không đứng tại logo nào hoặc không còn logo kế tiếp
+  function snapTarget(dir) {
+    const pts = snapPoints(), sy = window.scrollY || 0;
+    const i = pts.findIndex(y => Math.abs(y - sy) <= 60);
+    if (i < 0) return null;
+    const t = pts[i + dir];
+    return t === undefined ? null : t;
+  }
+
+  function snapRelease() {
+    snapLock = false;
+    clearTimeout(snapFail);
+  }
+
+  // Lướt có easing, chậm hơn cuộn smooth mặc định của trình duyệt để thấy rõ chuyển động giữa 2 logo
+  let snapRaf = 0;
+  function snapGo(y) {
+    snapLock = true;
+    clearTimeout(snapFail);
+    snapFail = setTimeout(snapRelease, 2400);
+    cancelAnimationFrame(snapRaf);
+    const y0 = window.scrollY || 0, dist = y - y0;
+    if (snapReduce.matches || !dist) { window.scrollTo({ top: y, behavior: "instant" }); return; }
+    const dur = Math.min(1500, Math.max(800, Math.abs(dist) * 1.3)), t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur);
+      window.scrollTo({ top: y0 + dist * (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), behavior: "instant" });
+      if (k < 1) snapRaf = requestAnimationFrame(step);
+      else snapRelease();
+    };
+    snapRaf = requestAnimationFrame(step);
+  }
+
+  // Nhảy tới kỳ quan: cuộn để điểm đánh dấu (giữa màn hình) dừng đúng tâm logo tròn; trả false nếu chưa có route
+  window.goWonder = id => {
+    const i = scenes.findIndex(s => s.id === id);
+    if (i < 0 || !nodeElements[i]) return false;
+    const vh = window.innerHeight || 1;
+    const max = Math.max(0, document.documentElement.scrollHeight - vh);
+    const base = mainEl.getBoundingClientRect().top + (window.scrollY || 0);
+    window.scrollTo(0, Math.min(max, Math.max(0, Math.round(base + nodeElements[i].y - vh * 0.5))));
+    return true;
+  };
+
+  const snapSkip = t => !!(t && t.closest && t.closest("dialog,.nav-res"));
+
+  window.addEventListener("wheel", e => {
+    const fresh = e.timeStamp - lastWheel > 110; // cử chỉ lăn mới (không phải quán tính của lần trước)
+    lastWheel = e.timeStamp;
+    if (e.ctrlKey || !e.deltaY || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+    if (document.querySelector("dialog[open]") || snapSkip(e.target)) return;
+    if (snapLock) { e.preventDefault(); return; }
+    const t = snapTarget(e.deltaY > 0 ? 1 : -1);
+    if (t === null) return;
+    e.preventDefault();
+    if (fresh) snapGo(t);
+  }, { passive: false });
+
+  window.addEventListener("touchstart", e => {
+    touchY = e.touches.length === 1 && !snapSkip(e.target) ? e.touches[0].clientY : null;
+    touchDone = false;
+  }, { passive: true });
+
+  window.addEventListener("touchmove", e => {
+    if (touchY === null || document.querySelector("dialog[open]")) return;
+    if (snapLock || touchDone) { if (e.cancelable) e.preventDefault(); return; }
+    const dy = touchY - e.touches[0].clientY;
+    if (Math.abs(dy) < 6) return;
+    const t = snapTarget(dy > 0 ? 1 : -1);
+    if (t === null) return;
+    touchDone = true;
+    if (e.cancelable) e.preventDefault();
+    snapGo(t);
+  }, { passive: false });
+
+  window.addEventListener("scroll", () => {
+    if (!snapLock) return;
+    clearTimeout(snapIdle);
+    snapIdle = setTimeout(snapRelease, 140);
+  }, { passive: true });
+
   function buildPath() {
     const mRect = mainEl.getBoundingClientRect();
     const w = mainEl.clientWidth || 1;
@@ -169,11 +320,14 @@
       const isR = sc.classList.contains("r");
       const lx = isR ? leftLaneX : rightLaneX;
       const ex = isR ? fr.offsetLeft : fr.offsetLeft + fr.offsetWidth;
-      const y = milestonePts[idx].y;
+      const y = milestonePts[idx].y - 38; // dời lên 38px so với tâm phân cảnh để trùng tâm route
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.setAttribute("class", "route-stop");
-      g.innerHTML = `<path class="route-branch" d="M ${lx.toFixed(1)} ${y.toFixed(1)} H ${ex.toFixed(1)}"></path><polygon class="st" points="0,-8 8,0 0,8 -8,0" transform="translate(${lx.toFixed(1)} ${y.toFixed(1)})"></polygon>`;
-      svgEl.insertBefore(g, markerEl);
+      g.style.setProperty("--c", sc.style.getPropertyValue("--c").trim() || "#ff7a45");
+      const nr = isMobile ? 15 : 24; // bán kính hình tròn
+      const ik = nr * 1.1 / 24; // icon gốc 24x24, thu phóng theo hình tròn
+      g.innerHTML = `<path class="route-branch" d="M ${lx.toFixed(1)} ${y.toFixed(1)} H ${ex.toFixed(1)}"></path><polygon class="st" points="0,-8 8,0 0,8 -8,0" transform="translate(${lx.toFixed(1)} ${y.toFixed(1)})"></polygon><circle class="route-node" cx="${lx.toFixed(1)}" cy="${y.toFixed(1)}" r="${nr}"></circle><g class="route-ico" transform="translate(${lx.toFixed(1)} ${y.toFixed(1)}) scale(${ik.toFixed(3)}) translate(-12 -12)">${WONDER_ICONS[sc.id] || ""}</g>`;
+      svgEl.appendChild(g); // nằm trên điểm đánh dấu để icon không bị che
       nodeElements.push({ y, el: g });
     });
 
@@ -224,8 +378,11 @@
     const scrollY = window.scrollY || window.pageYOffset || 0;
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
 
-    const scrollRatio = scrollY / maxScroll;
-    const eyeLine = scrollY + vh * (0.45 + scrollRatio * 0.48);
+    // Điểm đánh dấu luôn ở giữa màn hình; chỉ đoạn cuối trang mới trượt xuống để chạm cuối đường
+    const need = routeEndY - (maxScroll + vh * 0.5);
+    const ramp = Math.min(vh, maxScroll);
+    const t = Math.min(1, Math.max(0, (scrollY - (maxScroll - ramp)) / ramp));
+    const eyeLine = scrollY + vh * 0.5 + Math.max(0, need) * t * t * (3 - 2 * t);
     const rawP = (eyeLine - routeStartY) / Math.max(1, routeEndY - routeStartY);
     const p = Math.min(1, Math.max(0, rawP));
 

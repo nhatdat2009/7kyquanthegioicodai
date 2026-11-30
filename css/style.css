@@ -99,7 +99,7 @@ h1{font-size:8.5vw;line-height:1;letter-spacing:-.015em;margin-bottom:-.18em}
   .btn:hover,.btn:active{transform:none}
 }
 
-/* Giza: 2 ảnh hiện từ vùng tối lên sáng và nét dần khi phân cảnh cuộn vào màn hình; tối và mờ dần khi cuộn xuống */
+/* Giza: 2 ảnh lướt sang phải rồi hiện từ vùng tối lên sáng và nét dần khi phân cảnh cuộn vào màn hình; tối và mờ dần khi cuộn xuống */
 #giza:not(.giza-on) .scene-bg,
 #giza:not(.giza-on) .scene-fg{opacity:0}
 #giza .scene-bg,
@@ -109,7 +109,7 @@ h1{font-size:8.5vw;line-height:1;letter-spacing:-.015em;margin-bottom:-.18em}
 }
 #giza.giza-on .scene-bg,
 #giza.giza-on .scene-fg{
-  animation:giza-in 2.2s cubic-bezier(.22,1,.36,1) backwards;
+  animation:giza-slide 2.2s cubic-bezier(.22,1,.36,1) backwards,giza-in 1.8s cubic-bezier(.22,1,.36,1) .5s backwards;
 }
 #giza .scene-bg{
   transform:none;
@@ -121,13 +121,20 @@ h1{font-size:8.5vw;line-height:1;letter-spacing:-.015em;margin-bottom:-.18em}
   opacity:var(--g-fo, 1);
 }
 #giza.giza-on .scene-fg{
-  animation-name:giza-fg-in;
-  animation-delay:.45s;
+  animation:giza-slide 2.2s cubic-bezier(.22,1,.36,1) .45s backwards,giza-fg-in 1.8s cubic-bezier(.22,1,.36,1) .95s backwards;
 }
+@keyframes giza-slide{from{transform:translateX(-12vw)}}
 @keyframes giza-in{from{opacity:0;filter:saturate(1.12) contrast(1.05) brightness(.25) blur(12px)}}
 @keyframes giza-fg-in{from{opacity:0;filter:brightness(.25) blur(12px)}}
+#giza:not(.giza-on) .stop,
+#giza:not(.giza-on) .info-grid,
+#giza:not(.giza-on) .detail-btn{opacity:0}
+#giza.giza-on .stop{animation:giza-fade 1.4s var(--ease) .5s backwards}
+#giza.giza-on .info-grid,
+#giza.giza-on .detail-btn{animation:giza-fade 1.4s var(--ease) 1s backwards}
+@keyframes giza-fade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){
-  #giza .scene-bg,#giza .scene-fg{animation:none!important}
+  #giza .scene-bg,#giza .scene-fg,#giza .stop,#giza .info-grid,#giza .detail-btn{animation:none!important}
 }
 
 .hero h1,.lead{text-shadow:0 2px 22px rgba(0,0,0,.6),0 0 2px rgba(0,0,0,.35)}
@@ -369,8 +376,6 @@ h1{position:relative;margin-inline:calc(50% - 50vw);text-align:center}
 .route-stop.is-active .st{fill:var(--gold);stroke:#fff6dc}
 .route-stop.is-active .route-branch{stroke:var(--gold);stroke-dasharray:none}
 .journey{padding-bottom:72px}
-/* Logo che mờ làm nền, căn giữa trang, đứng yên khi cuộn */
-.journey::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.07;background:url("../images/logo.png") calc(50vw - min(20vw,240px)) 50%/min(40vw,480px) no-repeat fixed}
 .scene{--c:#ff7a45;padding-block:44px}
 .wonder-frame{max-width:1160px;border-radius:28px;box-shadow:0 36px 90px -24px color-mix(in srgb,var(--c) 50%,transparent),0 0 0 1px rgba(255,255,255,.1)}
 .wonder-frame::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 0 130px rgba(0,0,0,.38)}
@@ -418,6 +423,15 @@ h1::before{content:"";position:absolute;left:50%;top:50%;width:100vw;aspect-rati
 .route-marker-diamond{fill:#fff;stroke:#fff}
 .route-stop .st{stroke:rgba(255,255,255,.55)}
 .route-stop.is-active .st{fill:#fff;stroke:#fff}
+/* Trạm dừng: hình tròn chứa icon kỳ quan nằm trên đường hành trình, sáng lên theo màu --c khi điểm đánh dấu đi qua */
+.route-node{fill:#05070c;stroke:rgba(255,255,255,.4);stroke-width:1.5;transition:stroke .3s var(--ease),filter .3s var(--ease)}
+.route-ico{fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.75;transition:opacity .3s var(--ease)}
+.route-stop.is-active .route-node{stroke:var(--c);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c) 60%,transparent))}
+.route-stop.is-active .route-ico{opacity:1}
+/* Tab thông tin hiện khi rê chuột vào hình tròn trên route */
+.route-stop .route-node{pointer-events:auto}
+.route-tip{position:fixed;z-index:30;padding:8px 14px;border:1px solid rgba(255,255,255,.14);border-top-color:color-mix(in srgb,var(--c,#ff7a45) 60%,rgba(255,255,255,.4));border-radius:14px;background:linear-gradient(150deg,rgba(14,16,24,.74),rgba(8,10,16,.6));backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);box-shadow:0 18px 40px -16px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.2);color:var(--ink);font-size:calc(14px*var(--fz,1));font-weight:500;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(-50%);transition:opacity .15s var(--ease)}
+.route-tip.is-on{opacity:1}
 
 /* Thanh điều hướng: kính mờ cố định phía trên, đồng bộ với thẻ .stop; nút home + thanh tìm kiếm */
 .site-nav{

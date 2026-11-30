@@ -38,17 +38,22 @@ const stop=(d,i)=>{
 
 document.getElementById("stops").insertAdjacentHTML("beforeend",D.map(stop).join(""));
 
-// Giza: hiệu ứng hiện ra chạy khi phân cảnh cuộn vào màn hình (sau khi 2 ảnh giải mã xong); ra khỏi màn hình hẳn thì reset để chạy lại
+// Giza: hiệu ứng hiện ra chạy khi phân cảnh cuộn vào màn hình (sau khi 2 ảnh giải mã xong); cuộn về đầu trang thì reset để chạy lại
 {
   const gz=document.getElementById("giza");
   if(gz){
-    let ready=false,vis=false;
-    const upd=()=>gz.classList.toggle("giza-on",ready&&vis);
+    let ready=false;
+    const upd=()=>{
+      const t=gz.getBoundingClientRect().top,vh=innerHeight;
+      if(t>vh*.9)gz.classList.remove("giza-on");
+      else if(ready&&t<vh*.65)gz.classList.add("giza-on");
+    };
     const rdy=()=>{ready=true;upd()};
     Promise.allSettled([...gz.querySelectorAll("img")].map(i=>i.decode())).then(rdy);
     setTimeout(rdy,4000);
-    new IntersectionObserver(([e])=>{if(e.isIntersecting){vis=true;upd()}},{rootMargin:"0px 0px -20% 0px"}).observe(gz);
-    new IntersectionObserver(([e])=>{if(!e.isIntersecting){vis=false;upd()}}).observe(gz);
+    addEventListener("scroll",upd,{passive:true});
+    addEventListener("resize",upd,{passive:true});
+    upd();
   }
 }
 
@@ -73,6 +78,7 @@ if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
   const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
   let raf=0;
   let sraf=0,tb=0,tf=0,cb=0,cf=0;
+  let away=false;
   const glide=()=>{
     sraf=0;
     cb+=(tb-cb)*.14;cf+=(tf-cf)*.14;
@@ -101,6 +107,14 @@ if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
         const xb=cl((vh-nt)/(vh*.65),0,1);
         const xf=cl((vh-nt)/(vh*.45),0,1);
         tb=xb;tf=xf;
+        if(xb>=1)away=true;
+        else if(away){
+          away=false;
+          const gz=f.parentElement;
+          gz.classList.remove("giza-on");
+          void gz.offsetWidth;
+          gz.classList.add("giza-on");
+        }
         if(!sraf)sraf=requestAnimationFrame(glide);
       }
     });
@@ -147,7 +161,7 @@ if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
       inp.value="";
       close();
       inp.blur();
-      el.scrollIntoView();
+      window.goWonder&&window.goWonder(id)||el.scrollIntoView();
     };
     inp.addEventListener("focus",draw);
     inp.addEventListener("input",draw);
